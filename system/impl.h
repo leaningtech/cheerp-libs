@@ -17,7 +17,9 @@ namespace sys_internal {
 	long sched_getaffinity(pid_t pid, int cpusetsize, unsigned long* mask);
 	long futex_wrapper(uint32_t* uaddr, int futex_op, uint32_t val, const struct timespec* timeout, uint32_t* uaddr2, uint32_t val3);
 	long futex(uint32_t* uaddr, int futex_op, uint32_t val, const struct timespec* timeout, uint32_t* uaddr2, uint32_t val3, bool canUseAtomics);
+#ifdef __ASMJS__
 	[[cheerp::wasm]] void killAllThreads();
+#endif
 	bool isBrowserMainThread();
 }
 

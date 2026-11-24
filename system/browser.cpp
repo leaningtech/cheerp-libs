@@ -227,11 +227,13 @@ long futex_wrapper(uint32_t* uaddr, int futex_op, uint32_t val, const struct tim
 	return futex(uaddr, futex_op, val, timeout, uaddr2, val3, canUseAtomic);
 }
 
+#ifdef __ASMJS__
 [[cheerp::wasm]]
 void killAllThreads()
 {
 	actuallyKillThreads();
 }
+#endif
 
 } //namespace sys_internal
 
