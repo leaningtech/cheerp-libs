@@ -11,6 +11,10 @@
 
 #include "webgles.h"
 #include <assert.h>
+
+// NOTE: the library is genericjs code, also in a program compiled to wasm
+#pragma clang attribute push(__attribute__((cheerp_genericjs)), apply_to = any(function, variable(is_global)))
+
 client::Array* WebGLProgramArray;
 
 client::WebGLProgram* webGLESLookupWebGLProgram(int objId)
@@ -655,31 +659,7 @@ int getStringImpl(char* buf, bool computeLen, GLenum pname)
 	}
 }
 
-[[cheerp::wasm]] const GLubyte* wgGetStringWasm (GLenum pname)
-{
-	static char* cachedStrings[5];
-	int cachedPos = -1;
-	if(pname == GL_VENDOR)
-		cachedPos = 0;
-	else if(pname == GL_RENDERER)
-		cachedPos = 1;
-	else if(pname == GL_VERSION)
-		cachedPos = 2;
-	else if(pname == GL_SHADING_LANGUAGE_VERSION)
-		cachedPos = 3;
-	else if(pname == GL_EXTENSIONS)
-		cachedPos = 4;
-	else
-		return NULL;
-	if(cachedStrings[cachedPos])
-		return (const GLubyte*)cachedStrings[cachedPos];
-	int totalLen = getStringImpl(nullptr, true, pname);
-	char* buf = (char*)malloc(totalLen);
-	getStringImpl(buf, false, pname);
-	cachedStrings[cachedPos] = buf;
-	return (const GLubyte*)buf;
-}
-
+#if !defined(__WASM__) && !defined(__ASMJS__)
 [[cheerp::genericjs]] const GLubyte* wgGetStringGenericjs (GLenum pname)
 {
 	static char* cachedStrings[5];
@@ -704,6 +684,7 @@ int getStringImpl(char* buf, bool computeLen, GLenum pname)
 	cachedStrings[cachedPos] = buf;
 	return (const GLubyte*)buf;
 }
+#endif
 
 unsigned int glGetError()
 {
@@ -1055,3 +1036,31 @@ void glBindVertexArrayOES(unsigned int arrayObject)
 	return webGLESExtVAO->bindVertexArrayOES(webGLESLookupWebGLVertexArrayOES(arrayObject));
 }
 
+#pragma clang attribute pop
+
+#if defined(__WASM__) || defined(__ASMJS__)
+[[cheerp::wasm]] const GLubyte* wgGetStringWasm (GLenum pname)
+{
+	static char* cachedStrings[5];
+	int cachedPos = -1;
+	if(pname == GL_VENDOR)
+		cachedPos = 0;
+	else if(pname == GL_RENDERER)
+		cachedPos = 1;
+	else if(pname == GL_VERSION)
+		cachedPos = 2;
+	else if(pname == GL_SHADING_LANGUAGE_VERSION)
+		cachedPos = 3;
+	else if(pname == GL_EXTENSIONS)
+		cachedPos = 4;
+	else
+		return NULL;
+	if(cachedStrings[cachedPos])
+		return (const GLubyte*)cachedStrings[cachedPos];
+	int totalLen = getStringImpl(nullptr, true, pname);
+	char* buf = (char*)malloc(totalLen);
+	getStringImpl(buf, false, pname);
+	cachedStrings[cachedPos] = buf;
+	return (const GLubyte*)buf;
+}
+#endif

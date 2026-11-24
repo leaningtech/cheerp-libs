@@ -18,6 +18,9 @@
 extern "C" {
 #endif
 
+// NOTE: the library is genericjs code, also in a program compiled to wasm
+#pragma clang attribute push(__attribute__((cheerp_genericjs)), apply_to = function)
+
 typedef unsigned int	GLenum;
 typedef bool	GLboolean;
 typedef unsigned int	GLbitfield;
@@ -396,11 +399,8 @@ void __attribute__((always_inline)) glGetBooleanv (GLenum pname, GLboolean* data
 void __attribute__((always_inline)) glGetDoublev (GLenum pname, GLdouble* data);
 void __attribute__((always_inline)) glGetFloatv (GLenum pname, GLfloat* data);
 void __attribute__((always_inline)) glGetIntegerv (GLenum pname, GLint* data);
-[[cheerp::wasm]] const GLubyte* wgGetStringWasm (GLenum pname);
+#if !defined(__WASM__) && !defined(__ASMJS__)
 [[cheerp::genericjs]] const GLubyte* wgGetStringGenericjs (GLenum pname);
-#if defined(__WASM__) || defined(__ASMJS__)
-[[cheerp::wasm]] inline const GLubyte* glGetString (GLenum pname) { return wgGetStringWasm(pname); }
-#else
 [[cheerp::genericjs]] inline const GLubyte* glGetString (GLenum pname) { return wgGetStringGenericjs(pname); }
 #endif
 unsigned int glGetError();
@@ -422,11 +422,8 @@ void glReadPixels (GLint x, GLint y, GLsizei width, GLsizei height, GLenum forma
 void glRenderbufferStorage(unsigned int target, unsigned int internalformat, int width, int height);
 void glSampleCoverage(float value, bool invert);
 void glScissor(int x, int y, int width, int height);
-[[cheerp::wasm]] void wgShaderSourceWasm (GLuint shader, GLsizei count, const char* const *string, const GLint* length);
+#if !defined(__WASM__) && !defined(__ASMJS__)
 [[cheerp::genericjs]] void wgShaderSourceGenericjs (GLuint shader, GLsizei count, const char* const *string, const GLint* length);
-#if defined(__WASM__) || defined(__ASMJS__)
-[[cheerp::wasm]] inline void glShaderSource (GLuint shader, GLsizei count, const char* const *string, const GLint* length) { return wgShaderSourceWasm(shader, count, string, length); }
-#else
 [[cheerp::genericjs]] inline void glShaderSource (GLuint shader, GLsizei count, const char* const *string, const GLint* length) { return wgShaderSourceGenericjs(shader, count, string, length); }
 #endif
 void glStencilFunc(unsigned int func, int ref, unsigned int mask);
@@ -491,6 +488,17 @@ void glGetUniformfv(GLuint program, GLint location, GLfloat* data);
 void glGetUniformiv(GLuint program, GLint location, GLint* data);
 void glGetVertexAttribfv(GLuint index, GLenum pname, GLfloat* data);
 void glGetVertexAttribiv(GLuint index, GLenum pname, GLint* data);
+#pragma clang attribute pop
+
+#if defined(__WASM__) || defined(__ASMJS__)
+// NOTE: a returned pointer to a basic type and a pointer to pointer cannot
+// cross from wasm to genericjs, so these two have a wasm entry point
+[[cheerp::wasm]] const GLubyte* wgGetStringWasm (GLenum pname);
+[[cheerp::wasm]] inline const GLubyte* glGetString (GLenum pname) { return wgGetStringWasm(pname); }
+[[cheerp::wasm]] void wgShaderSourceWasm (GLuint shader, GLsizei count, const char* const *string, const GLint* length);
+[[cheerp::wasm]] inline void glShaderSource (GLuint shader, GLsizei count, const char* const *string, const GLint* length) { return wgShaderSourceWasm(shader, count, string, length); }
+#endif
+
 #ifdef __cplusplus
 }
 #endif

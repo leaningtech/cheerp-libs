@@ -12,6 +12,9 @@
 #include "webgles.h"
 #include <cheerpintrin.h>
 
+// NOTE: the library is genericjs code, also in a program compiled to wasm
+#pragma clang attribute push(__attribute__((cheerp_genericjs)), apply_to = any(function, variable(is_global)))
+
 namespace [[cheerp::genericjs]] client
 {
 	client::WebGLRenderingContext* webGLES = nullptr;
@@ -78,9 +81,9 @@ void webGLESShaderSource(GLuint shader, const char* code)
 	free(buf); \
 }
 
-[[cheerp::wasm]] void wgShaderSourceWasm (GLuint shader, GLsizei count, const char* const *string, const GLint* length) shaderSourceImpl();
-
+#if !defined(__WASM__) && !defined(__ASMJS__)
 [[cheerp::genericjs]] void wgShaderSourceGenericjs (GLuint shader, GLsizei count, const char* const *string, const GLint* length) shaderSourceImpl();
+#endif
 
 void glGetShaderiv(GLuint shader, GLenum pname, GLint *params)
 {
@@ -281,3 +284,9 @@ void glGetVertexAttribiv(GLuint index, GLenum pname, GLint* data)
 	else
 		data[0] = (int)*ret;
 }
+
+#pragma clang attribute pop
+
+#if defined(__WASM__) || defined(__ASMJS__)
+[[cheerp::wasm]] void wgShaderSourceWasm (GLuint shader, GLsizei count, const char* const *string, const GLint* length) shaderSourceImpl();
+#endif
