@@ -42,6 +42,7 @@ MessageQueue<QueueMessage> threadMessagingQueue;
 extern "C" {
 
 void _start();
+long __syscall_exit(long);
 
 long WEAK cheerp_futex_wait(void* uaddr, uint32_t val, int64_t timeout)
 {
@@ -258,7 +259,7 @@ void __startThread(unsigned int func, unsigned int arg, unsigned int tp)
 	// Call the function passed to pthread_create with the arguments passed
 	int(*entry)(void *) = reinterpret_cast<int(*)(void*)>(func);
 	void *argument = reinterpret_cast<void *>(arg);
-	entry(argument);
+	__syscall_exit(entry(argument));
 }
 
 [[cheerp::wasm]]
@@ -322,7 +323,6 @@ void actuallyKillThreads()
 	utilityWorker = nullptr;
 }
 
-long __syscall_exit(long);
 long __syscall_futex(const volatile void* uaddr, int futex_op, int val, const struct __kernel_old_timespec* timeout, const volatile void* uaddr2, int val3);
 
 } // extern "C"
