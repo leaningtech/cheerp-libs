@@ -3,6 +3,7 @@
 #include <assert.h>
 #include <errno.h>
 #include <setjmp.h>
+#include <signal.h>
 #include <string.h>
 
 #include "impl.h"
@@ -36,18 +37,22 @@ __attribute__((always_inline)) int setjmp(jmp_buf buf)
 	// frame for the unwinding to work
 	buf->__jb[0] = reinterpret_cast<unsigned long>(&stackMarker);
 	assert(sizeof(uint32_t) * 3 <= sizeof(jmp_buf));
+	buf->__fl = 0;
 	int stackPtr = reinterpret_cast<int>(__builtin_cheerp_stack_save());
 	// The kernel will populate other data
 	return __exc_setjmp(buf, stackPtr, __builtin_cheerp_func_id(), __builtin_cheerp_func_offset());
 }
 void longjmp(jmp_buf env, int val)
 {
+	// NOTE: The mask saved by sigsetjmp is restored before jumping. Code after __exc_setjmp
+	//       cannot do it on landing: the frame resumes without the locals it had before the call.
+	if(env->__fl)
+		sigprocmask(SIG_SETMASK, reinterpret_cast<sigset_t*>(env->__ss), nullptr);
 	__exc_longjmp(env, val);
 	__builtin_unreachable();
 }
 
-// TODO: this currently is exactly the same as setjmp
-__attribute__((always_inline)) int sigsetjmp(jmp_buf buf, int sigmask)
+__attribute__((always_inline)) int sigsetjmp(sigjmp_buf buf, int savemask)
 {
 	// Allocate an unused stack variable used as a marker during frame resolution
 	int stackMarker;
@@ -55,6 +60,9 @@ __attribute__((always_inline)) int sigsetjmp(jmp_buf buf, int sigmask)
 	// frame for the unwinding to work
 	buf->__jb[0] = reinterpret_cast<unsigned long>(&stackMarker);
 	assert(sizeof(uint32_t) * 3 <= sizeof(jmp_buf));
+	buf->__fl = savemask;
+	if(savemask)
+		sigprocmask(SIG_SETMASK, nullptr, reinterpret_cast<sigset_t*>(buf->__ss));
 	int stackPtr = reinterpret_cast<int>(__builtin_cheerp_stack_save());
 	// The kernel will populate other data
 	return __exc_setjmp(buf, stackPtr, __builtin_cheerp_func_id(), __builtin_cheerp_func_offset());
