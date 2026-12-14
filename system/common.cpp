@@ -222,6 +222,11 @@ long WEAK __syscall_rt_sigaction(long sig, void* actptr, void* oldactptr, long s
 	return -ENOSYS;
 }
 
+long WEAK __syscall_rt_sigreturn(void* frame)
+{
+	return -ENOSYS;
+}
+
 long WEAK __syscall_mmap2(long a1, long a2, long a3, long a4, long a5, long a6)
 {
 	return -ENOSYS;
